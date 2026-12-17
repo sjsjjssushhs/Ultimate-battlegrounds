@@ -1409,6 +1409,133 @@ local function handleMove4(player, request)
 end
 
 --------------------------------------------------------------------
+-- Training dummies (let players charge their ultimate solo)
+--------------------------------------------------------------------
+
+local DUMMY_OFFSETS = {
+	Vector3.new(7, 3.5, -10),
+	Vector3.new(-7, 3.5, -10),
+	Vector3.new(0, 3.5, -16),
+	Vector3.new(13, 3.5, -16),
+}
+
+local function makeJoint(name, part0, part1, c0, c1)
+	local motor = Instance.new("Motor6D")
+	motor.Name = name
+	motor.Part0 = part0
+	motor.Part1 = part1
+	motor.C0 = c0
+	motor.C1 = c1
+	motor.Parent = part0
+	return motor
+end
+
+local function buildDummy(position)
+	local model = Instance.new("Model")
+	model.Name = "TrainingDummy"
+
+	local rootPart = Instance.new("Part")
+	rootPart.Name = "HumanoidRootPart"
+	rootPart.Size = Vector3.new(2, 2, 1)
+	rootPart.Transparency = 1
+	rootPart.CanCollide = false
+	rootPart.CFrame = CFrame.new(position)
+
+	local torso = Instance.new("Part")
+	torso.Name = "Torso"
+	torso.Size = Vector3.new(2, 2, 1)
+	torso.Color = Color3.fromRGB(130, 130, 145)
+	torso.Material = Enum.Material.SmoothPlastic
+
+	local head = Instance.new("Part")
+	head.Name = "Head"
+	head.Shape = Enum.PartType.Ball
+	head.Size = Vector3.new(1.4, 1.4, 1.4)
+	head.Color = Color3.fromRGB(235, 200, 160)
+
+	local function limb(name, offsetX, offsetY, size)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.Color = Color3.fromRGB(90, 90, 105)
+		part.CanCollide = false
+		part.CFrame = rootPart.CFrame * CFrame.new(offsetX, offsetY, 0)
+		part.Parent = model
+		return part
+	end
+
+	limb("Left Arm", -1.5, 0, Vector3.new(1, 2, 1))
+	limb("Right Arm", 1.5, 0, Vector3.new(1, 2, 1))
+	limb("Left Leg", -0.5, -2, Vector3.new(1, 2, 1))
+	limb("Right Leg", 0.5, -2, Vector3.new(1, 2, 1))
+
+	torso.CFrame = rootPart.CFrame
+	head.CFrame = rootPart.CFrame * CFrame.new(0, 1.5, 0)
+	torso.Parent = model
+	head.Parent = model
+	rootPart.Parent = model
+
+	local rad = math.pi / 2
+	makeJoint("RootJoint", rootPart, torso, CFrame.Angles(-rad, 0, rad), CFrame.Angles(-rad, 0, rad))
+	makeJoint("Neck", torso, head, CFrame.new(0, 1, 0) * CFrame.Angles(-rad, 0, math.pi), CFrame.new(0, -0.5, 0) * CFrame.Angles(-rad, 0, math.pi))
+	makeJoint("Right Shoulder", torso, model:FindFirstChild("Right Arm"),
+		CFrame.new(1, 0.5, 0) * CFrame.Angles(0, rad, 0), CFrame.new(-0.5, 0.5, 0) * CFrame.Angles(0, rad, 0))
+	makeJoint("Left Shoulder", torso, model:FindFirstChild("Left Arm"),
+		CFrame.new(-1, 0.5, 0) * CFrame.Angles(0, -rad, 0), CFrame.new(0.5, 0.5, 0) * CFrame.Angles(0, -rad, 0))
+	makeJoint("Right Hip", torso, model:FindFirstChild("Right Leg"),
+		CFrame.new(1, -1, 0) * CFrame.Angles(0, rad, 0), CFrame.new(0.5, 1, 0) * CFrame.Angles(0, rad, 0))
+	makeJoint("Left Hip", torso, model:FindFirstChild("Left Leg"),
+		CFrame.new(-1, -1, 0) * CFrame.Angles(0, -rad, 0), CFrame.new(-0.5, 1, 0) * CFrame.Angles(0, -rad, 0))
+
+	local humanoid = Instance.new("Humanoid")
+	humanoid.MaxHealth = 250
+	humanoid.Health = 250
+	humanoid.WalkSpeed = 0
+	humanoid.JumpPower = 0
+	humanoid.JumpHeight = 0
+	humanoid.Parent = model
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Size = UDim2.fromOffset(120, 26)
+	billboard.StudsOffset = Vector3.new(0, 2.4, 0)
+	billboard.AlwaysOnTop = true
+	billboard.Adornee = head
+	billboard.Parent = head
+	local tag = Instance.new("TextLabel")
+	tag.Size = UDim2.fromScale(1, 1)
+	tag.BackgroundTransparency = 1
+	tag.Font = Enum.Font.GothamBold
+	tag.Text = "TRAINING DUMMY"
+	tag.TextSize = 13
+	tag.TextColor3 = Color3.fromRGB(255, 200, 120)
+	tag.TextStrokeTransparency = 0.4
+	tag.Parent = billboard
+
+	model.PrimaryPart = rootPart
+	model.Parent = workspace
+
+	humanoid.Died:Connect(function()
+		task.wait(2.5)
+		if model.Parent then
+			model:Destroy()
+		end
+		task.wait(1)
+		buildDummy(position)
+	end)
+
+	return model
+end
+
+local function spawnTrainingDummies()
+	local spawnAnchor = workspace:FindFirstChild("SpawnLocation")
+		 or workspace:FindFirstChild("Baseplate")
+	local origin = spawnAnchor and spawnAnchor.Position or Vector3.zero
+	for _, offset in ipairs(DUMMY_OFFSETS) do
+		buildDummy(origin + offset)
+	end
+end
+
+--------------------------------------------------------------------
 -- Request router
 --------------------------------------------------------------------
 
@@ -1530,6 +1657,8 @@ function CombatService.Init()
 			end)
 		end
 	end
+
+	spawnTrainingDummies()
 end
 
 return CombatService
@@ -1671,26 +1800,57 @@ local function onUltimateRequest(player)
 	epicenter = root.Position
 	combatService.BroadcastVFX("UltimateBlast", { Position = epicenter, Radius = Ultimate.Radius })
 
-	destroyMap(epicenter)
+	local destroyed = destroyMap(epicenter)
+
+	local playerCharacters = {}
+	for _, victim in ipairs(Players:GetPlayers()) do
+		if victim.Character then
+			playerCharacters[victim.Character] = true
+		end
+	end
+
+	local function inRadius(model)
+		local victimRoot = model:FindFirstChild("HumanoidRootPart")
+		if not victimRoot then
+			return false
+		end
+		return (victimRoot.Position - epicenter).Magnitude <= Ultimate.Radius
+	end
 
 	for _, victim in ipairs(Players:GetPlayers()) do
-		if victim ~= player and victim.Character then
+		if victim ~= player and victim.Character and inRadius(victim.Character) then
 			local victimRoot = victim.Character:FindFirstChild("HumanoidRootPart")
 			if victimRoot then
-				local distance = (victimRoot.Position - epicenter).Magnitude
-				if distance <= Ultimate.Radius then
-					local away = (victimRoot.Position - epicenter)
-					local horizontal = Vector3.new(away.X, 0, away.Z)
-					if horizontal.Magnitude < 1 then
-						horizontal = Vector3.new(0, 0, 1)
-					end
-					combatService.DealDamage(player, victim.Character, Ultimate.Damage, {
-						Knockback = horizontal.Unit * Ultimate.FlingPower * 0.8 + Vector3.new(0, Ultimate.FlingPower * 0.9, 0),
-						Stun = Ultimate.RagdollTime,
-						RagdollTime = Ultimate.RagdollTime,
-						Crit = true,
-					})
+				local away = (victimRoot.Position - epicenter)
+				local horizontal = Vector3.new(away.X, 0, away.Z)
+				if horizontal.Magnitude < 1 then
+					horizontal = Vector3.new(0, 0, 1)
 				end
+				combatService.DealDamage(player, victim.Character, Ultimate.Damage, {
+					Knockback = horizontal.Unit * Ultimate.FlingPower * 0.8 + Vector3.new(0, Ultimate.FlingPower * 0.9, 0),
+					Stun = Ultimate.RagdollTime,
+					RagdollTime = Ultimate.RagdollTime,
+					Crit = true,
+				})
+			end
+		end
+	end
+
+	for _, model in ipairs(workspace:GetChildren()) do
+		if model:IsA("Model") and not playerCharacters[model] and model ~= character then
+			local victimHumanoid = model:FindFirstChildOfClass("Humanoid")
+			if victimHumanoid and victimHumanoid.Health > 0 and inRadius(model) then
+				local victimRoot = model:FindFirstChild("HumanoidRootPart")
+				local away = victimRoot.Position - epicenter
+				local horizontal = Vector3.new(away.X, 0, away.Z)
+				if horizontal.Magnitude < 1 then
+					horizontal = Vector3.new(0, 0, 1)
+				end
+				combatService.DealDamage(player, model, Ultimate.Damage, {
+					Knockback = horizontal.Unit * Ultimate.FlingPower * 0.8 + Vector3.new(0, Ultimate.FlingPower * 0.9, 0),
+					Stun = Ultimate.RagdollTime,
+					Crit = true,
+				})
 			end
 		end
 	end

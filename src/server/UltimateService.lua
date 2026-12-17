@@ -133,26 +133,57 @@ local function onUltimateRequest(player)
 	epicenter = root.Position
 	combatService.BroadcastVFX("UltimateBlast", { Position = epicenter, Radius = Ultimate.Radius })
 
-	destroyMap(epicenter)
+	local destroyed = destroyMap(epicenter)
+
+	local playerCharacters = {}
+	for _, victim in ipairs(Players:GetPlayers()) do
+		if victim.Character then
+			playerCharacters[victim.Character] = true
+		end
+	end
+
+	local function inRadius(model)
+		local victimRoot = model:FindFirstChild("HumanoidRootPart")
+		if not victimRoot then
+			return false
+		end
+		return (victimRoot.Position - epicenter).Magnitude <= Ultimate.Radius
+	end
 
 	for _, victim in ipairs(Players:GetPlayers()) do
-		if victim ~= player and victim.Character then
+		if victim ~= player and victim.Character and inRadius(victim.Character) then
 			local victimRoot = victim.Character:FindFirstChild("HumanoidRootPart")
 			if victimRoot then
-				local distance = (victimRoot.Position - epicenter).Magnitude
-				if distance <= Ultimate.Radius then
-					local away = (victimRoot.Position - epicenter)
-					local horizontal = Vector3.new(away.X, 0, away.Z)
-					if horizontal.Magnitude < 1 then
-						horizontal = Vector3.new(0, 0, 1)
-					end
-					combatService.DealDamage(player, victim.Character, Ultimate.Damage, {
-						Knockback = horizontal.Unit * Ultimate.FlingPower * 0.8 + Vector3.new(0, Ultimate.FlingPower * 0.9, 0),
-						Stun = Ultimate.RagdollTime,
-						RagdollTime = Ultimate.RagdollTime,
-						Crit = true,
-					})
+				local away = (victimRoot.Position - epicenter)
+				local horizontal = Vector3.new(away.X, 0, away.Z)
+				if horizontal.Magnitude < 1 then
+					horizontal = Vector3.new(0, 0, 1)
 				end
+				combatService.DealDamage(player, victim.Character, Ultimate.Damage, {
+					Knockback = horizontal.Unit * Ultimate.FlingPower * 0.8 + Vector3.new(0, Ultimate.FlingPower * 0.9, 0),
+					Stun = Ultimate.RagdollTime,
+					RagdollTime = Ultimate.RagdollTime,
+					Crit = true,
+				})
+			end
+		end
+	end
+
+	for _, model in ipairs(workspace:GetChildren()) do
+		if model:IsA("Model") and not playerCharacters[model] and model ~= character then
+			local victimHumanoid = model:FindFirstChildOfClass("Humanoid")
+			if victimHumanoid and victimHumanoid.Health > 0 and inRadius(model) then
+				local victimRoot = model:FindFirstChild("HumanoidRootPart")
+				local away = victimRoot.Position - epicenter
+				local horizontal = Vector3.new(away.X, 0, away.Z)
+				if horizontal.Magnitude < 1 then
+					horizontal = Vector3.new(0, 0, 1)
+				end
+				combatService.DealDamage(player, model, Ultimate.Damage, {
+					Knockback = horizontal.Unit * Ultimate.FlingPower * 0.8 + Vector3.new(0, Ultimate.FlingPower * 0.9, 0),
+					Stun = Ultimate.RagdollTime,
+					Crit = true,
+				})
 			end
 		end
 	end

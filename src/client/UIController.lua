@@ -31,6 +31,7 @@ local abilitySlots = {}
 local comboNumber, comboSuffix
 local comboScale
 local hurtVignette, whiteFlash
+local denyLabel
 local comboToken = 0
 local meterPulseToken = 0
 local comboHolder
@@ -157,6 +158,18 @@ local function buildMeter(parent)
 		Font = Enum.Font.GothamBlack,
 	})
 	stroke(meterLabel, 1, 0.4, Color3.fromRGB(0, 0, 0))
+
+	denyLabel = label(gui, {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(0.975, 0, 0.905, 0),
+		Size = UDim2.new(0.3, 0, 0, 18),
+		Text = "NOT READY - HIT DUMMIES OR PLAYERS TO CHARGE!",
+		TextSize = 12,
+		Font = Enum.Font.GothamBold,
+		TextColor3 = C.HealthLow,
+		Visible = false,
+	})
+	stroke(denyLabel, 1, 0.5, Color3.fromRGB(0, 0, 0))
 end
 
 local function buildAbilityBar(parent)
@@ -544,6 +557,11 @@ function UIController.DenyUltimate()
 	TweenService:Create(meterFill, TweenInfo.new(0.1), { BackgroundColor3 = C.HealthLow }):Play()
 	task.delay(0.12, function()
 		TweenService:Create(meterFill, TweenInfo.new(0.4, Enum.EasingStyle.Quad), { BackgroundColor3 = C.Ultimate }):Play()
+	end)
+	denyLabel.Visible = true
+	denyLabel.TextTransparency = 0
+	task.delay(1.8, function()
+		TweenService:Create(denyLabel, TweenInfo.new(0.4, Enum.EasingStyle.Quad), { TextTransparency = 1 }):Play()
 	end)
 end
 
