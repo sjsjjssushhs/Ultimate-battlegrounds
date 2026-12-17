@@ -1317,6 +1317,37 @@ local AnimationController = {}
 local player = Players.LocalPlayer
 local tracks = {}
 local character = nil
+local suppressToken = 0
+
+-- The default "Animate" script constantly plays Core-priority idle/walk tracks
+-- that overwrite our procedural Motor6D poses. We suppress it while a
+-- procedural attack pose is playing, then hand control back.
+local function suppressDefaultAnimations(duration)
+	local char = character
+	if not char then
+		return
+	end
+	local animate = char:FindFirstChild("Animate")
+	if not animate then
+		return
+	end
+	local animator = char:FindFirstChildOfClass("Animator")
+	if animator then
+		for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+			track:Stop(0.05)
+		end
+	end
+	animate.Disabled = true
+	suppressToken += 1
+	local token = suppressToken
+	task.delay(duration, function()
+		if token == suppressToken and animate.Parent then
+			animate.Disabled = false
+		end
+	end)
+end
+
+local PROCEDURAL_SUPPRESS_TIME = 0.85
 
 local function loadTracks(char)
 	tracks = {}
@@ -1361,6 +1392,7 @@ function AnimationController.Play(name, fadeTime, speed)
 	if track then
 		track:Play(fadeTime or 0.1, 1, speed or 1)
 	elseif character then
+		suppressDefaultAnimations(PROCEDURAL_SUPPRESS_TIME)
 		ProceduralAnim.Play(character, name, speed or 1)
 	end
 end
