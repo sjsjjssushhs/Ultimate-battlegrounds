@@ -1,6 +1,7 @@
 sourcemap.json
 *.rbxl
 *.rbxlx
+!UltimateBattlegrounds.rbxlx
 *.rbxm
 *.rbxmx
 .DS_Store
