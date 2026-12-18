@@ -45,7 +45,6 @@ local function buildWeaponModel(weapon: (typeof(WeaponDefinitions.get("x"))), ha
 			part = Instance.new("Part")
 		end
 		part.Name = partDef.Name
-		part.Size = partDef.Size * (weapon.ModelScale :: number)
 		part.Color = partDef.Color
 		part.Material = partDef.Material
 		part.CanCollide = false
@@ -56,9 +55,13 @@ local function buildWeaponModel(weapon: (typeof(WeaponDefinitions.get("x"))), ha
 
 		local offset = partDef.Offset * (weapon.ModelScale :: number)
 		if partDef.Shape == "Cylinder" then
-			-- cylinders align on X; reorient so their length follows Z like the recipe expects
-			part.Size = Vector3.new(partDef.Size.Z, partDef.Size.X, partDef.Size.Y) * (weapon.ModelScale :: number)
-			offset = offset * CFrame.Angles(0, 0, math.rad(90))
+			-- recipes give (diameter, length, diameter); cylinders align their axis on X,
+			-- so rebuild the size and rotate the axis onto Z (forward)
+			local diameter = partDef.Size.X
+			part.Size = Vector3.new(partDef.Size.Y, diameter, diameter) * (weapon.ModelScale :: number)
+			offset = offset * CFrame.Angles(0, math.rad(90), 0)
+		else
+			part.Size = partDef.Size * (weapon.ModelScale :: number)
 		end
 
 		part.CFrame = handle.CFrame * offset

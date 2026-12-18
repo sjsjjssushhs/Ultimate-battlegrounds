@@ -202,6 +202,21 @@ local function handleTradeUpdate(player: Player, sideItems: any, cash: any)
 		trade.ToCash = cash
 		trade.ToReady = false
 	end
+
+	-- replicate both offers so the trade UI shows them live
+	local remote = Remotes.getEvent("Interaction")
+	if remote then
+		local function stateFor(viewer: Player)
+			return {
+				FromItems = trade.FromItems, ToItems = trade.ToItems,
+				FromCash = trade.FromCash, ToCash = trade.ToCash,
+				FromReady = trade.FromReady, ToReady = trade.ToReady,
+				YourSide = (viewer == trade.From) and "From" or "To",
+			}
+		end
+		remote:FireClient(trade.From, "TradeState", stateFor(trade.From))
+		remote:FireClient(trade.To, "TradeState", stateFor(trade.To))
+	end
 end
 
 local function handleTradeReady(player: Player)

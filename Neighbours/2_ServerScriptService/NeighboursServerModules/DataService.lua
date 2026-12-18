@@ -204,6 +204,8 @@ function DataService.broadcastProfile(player: Player)
 			Bank = profile.Bank,
 			Armour = profile.Armour,
 			Ammo = profile.Ammo,
+			OwnedVehicles = profile.OwnedVehicles,
+			VehicleColors = profile.VehicleColors,
 		})
 	end
 	local leaderstats = player:FindFirstChild("leaderstats")
@@ -223,7 +225,7 @@ end
 -- ========== lifecycle ==========
 
 function DataService.start()
-	Players.PlayerAdded:Connect(function(player)
+	local function onPlayerAdded(player: Player)
 		local profile = loadProfile(player)
 		profiles[player] = profile
 
@@ -241,7 +243,12 @@ function DataService.start()
 			task.spawn(callback, profile)
 		end
 		DataService.broadcastProfile(player)
-	end)
+	end
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in ipairs(Players:GetPlayers()) do
+		task.spawn(onPlayerAdded, player)
+	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		saveProfile(player)

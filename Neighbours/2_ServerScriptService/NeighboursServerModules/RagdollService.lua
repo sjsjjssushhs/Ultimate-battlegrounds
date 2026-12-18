@@ -54,9 +54,10 @@ local function setupBallSockets(character: Model): {Constraint}
 	if isR15 then
 		for _, joint in ipairs(R15_JOINTS) do
 			local motor = character:FindFirstChild(joint.Motor, true)
-			local a0 = motor and motor:FindFirstChild(joint.Attachment0)
-			local a1 = motor and motor:FindFirstChild(joint.Attachment1)
-			if motor and motor:IsA("Motor6D") and a0 and a1 then
+			-- rig attachments live on the limbs/torso, not on the Motor6D
+			local a0 = character:FindFirstChild(joint.Attachment0, true)
+			local a1 = character:FindFirstChild(joint.Attachment1, true)
+			if motor and motor:IsA("Motor6D") and a0 and a1 and a0:IsA("Attachment") and a1:IsA("Attachment") then
 				local socket = Instance.new("BallSocketConstraint")
 				socket.Attachment0 = a0
 				socket.Attachment1 = a1

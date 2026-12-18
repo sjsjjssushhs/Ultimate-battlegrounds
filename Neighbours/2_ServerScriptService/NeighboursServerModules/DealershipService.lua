@@ -57,7 +57,7 @@ function DealershipService.registerDealershipPad(pad: BasePart)
 		})
 
 		local displayModel = VehicleService.buildVisualModel(definition, definition.DefaultColor)
-		displayModel:PivotTo(pedestalCFrame * CFrame.new(0, 3.2, 0) * CFrame.Angles(0, math.rad(180), 0))
+		displayModel:PivotTo(baseCFrame * CFrame.new(offsetRight, 2.9, offsetForward) * CFrame.Angles(0, math.rad(180), 0))
 		displayModel.Parent = pad.Parent
 
 		-- slow rotation so every angle is visible

@@ -47,6 +47,7 @@ type VehicleData = {
 	HeadlightsOn: boolean,
 	EngineSound: Sound?,
 	Unlocked: boolean,
+	LastNetworkOwner: Player?,
 	OccupantChanged: RBXScriptConnection?,
 }
 
@@ -86,13 +87,14 @@ local function makeWheel(definition: any, position: CFrame, isFront: boolean, pa
 		Transparency = 1,
 		CanCollide = false,
 		CanQuery = false,
-		CFrame = position * CFrame.new(0, 0.35, 0),
+		CFrame = position,
 		Parent = parent,
 	})
 
-	-- prismatic joint: suspension slides vertically on the mount
+	-- prismatic joint: suspension slides vertically on the mount.
+	-- Attachments are co-located at rest (offset 0), travel: drop 0.35 / rise 0.15
 	local attach0 = Instance.new("Attachment")
-	attach0.Position = Vector3.new(0, 0.35, 0)
+	attach0.Position = Vector3.zero
 	attach0.Parent = mount
 	local attach1 = Instance.new("Attachment")
 	attach1.Position = Vector3.zero
@@ -103,12 +105,12 @@ local function makeWheel(definition: any, position: CFrame, isFront: boolean, pa
 	prismatic.Attachment1 = attach1
 	prismatic.Axis = Vector3.yAxis
 	prismatic.LimitsEnabled = true
-	prismatic.LowerLimit = -0.25
-	prismatic.UpperLimit = 0.35
+	prismatic.LowerLimit = -0.35
+	prismatic.UpperLimit = 0.15
 	prismatic.Parent = mount
 
 	local springAttach0 = Instance.new("Attachment")
-	springAttach0.Position = Vector3.new(0, 0.6, 0)
+	springAttach0.Position = Vector3.new(0, 0.3, 0)
 	springAttach0.Parent = mount
 	local springAttach1 = Instance.new("Attachment")
 	springAttach1.Parent = suspension
@@ -116,9 +118,9 @@ local function makeWheel(definition: any, position: CFrame, isFront: boolean, pa
 	local spring = Instance.new("SpringConstraint")
 	spring.Attachment0 = springAttach0
 	spring.Attachment1 = springAttach1
-	spring.FreeLength = 0.6
-	spring.Stiffness = definition.SuspensionStiffness / 4
-	spring.Damping = definition.SuspensionStiffness / 40
+	spring.FreeLength = 0.3
+	spring.Stiffness = definition.SuspensionStiffness
+	spring.Damping = definition.SuspensionStiffness / 8
 	spring.MaxForce = 1e6
 	spring.Parent = mount
 
@@ -133,7 +135,7 @@ local function makeWheel(definition: any, position: CFrame, isFront: boolean, pa
 			Transparency = 1,
 			CanCollide = false,
 			CanQuery = false,
-			CFrame = position * CFrame.new(0, 0.35, 0),
+			CFrame = position,
 			Parent = parent,
 		})
 		local steer0 = Instance.new("Attachment")
@@ -161,7 +163,7 @@ local function makeWheel(definition: any, position: CFrame, isFront: boolean, pa
 		Size = Vector3.new(width, radius * 2, radius * 2),
 		Color = Color3.fromRGB(20, 20, 20),
 		Material = Enum.Material.SmoothPlastic,
-		CFrame = position * CFrame.new(0, 0.35, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		CFrame = position,
 		CustomPhysicalProperties = PhysicalProperties.new(0.7, 1.6, 0.2, 1, 1),
 		Parent = parent,
 	})
@@ -486,6 +488,7 @@ function VehicleService.spawnVehicle(player: Player, vehicleId: string, spawnCFr
 		HeadlightsOn = false,
 		EngineSound = engineSound,
 		Unlocked = model:GetAttribute("Unlocked") :: boolean,
+		LastNetworkOwner = nil,
 		OccupantChanged = nil,
 	}
 	activeVehicles[model] = data
@@ -555,10 +558,13 @@ RunService.Heartbeat:Connect(function(dt)
 					throttle = seat.Throttle
 					steer = seat.Steer
 
-					-- hand network ownership to the driver for smooth physics
-					for _, part in ipairs(model:GetDescendants()) do
-						if part:IsA("BasePart") then
-							part:SetNetworkOwner(occupantPlayer)
+					-- hand network ownership to the driver for smooth physics (only on change)
+					if data.LastNetworkOwner ~= occupantPlayer then
+						data.LastNetworkOwner = occupantPlayer
+						for _, part in ipairs(model:GetDescendants()) do
+							if part:IsA("BasePart") then
+								part:SetNetworkOwner(occupantPlayer)
+							end
 						end
 					end
 				else
