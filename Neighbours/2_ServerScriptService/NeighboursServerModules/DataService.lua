@@ -33,6 +33,7 @@ export type Profile = {
 	Ammo: {Light: number, Shell: number},
 	OwnedVehicles: {string},
 	VehicleColors: {[string]: {number}},
+	OwnedClothing: {string},
 	Appearance: {
 		Skin: number,
 		Hair: string,
@@ -54,6 +55,7 @@ local function defaultProfile(): Profile
 		Ammo = { Light = 0, Shell = 0 },
 		OwnedVehicles = { "beater" },
 		VehicleColors = {},
+		OwnedClothing = { "top_blackhoodie", "bottom_jeans", "shoes_trainers" },
 		Appearance = {
 			Skin = 3,
 			Hair = "hair_fade",
