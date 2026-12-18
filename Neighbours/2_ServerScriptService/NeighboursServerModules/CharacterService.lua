@@ -373,8 +373,12 @@ local function handleBuy(player: Player, itemId: any)
 	notify(player, "Bought the " .. name .. "!", "success")
 end
 
-local function handleWear(player: Player, itemId: any)
-	if type(itemId) ~= "string" then
+-- Public purchase entry used by ShopService for the clothing store / barber
+function CharacterService.handleBuyPublic(player: Player, itemId: string)
+	handleBuy(player, itemId)
+end
+
+local function handleWear(player: Player, itemId: any)	if type(itemId) ~= "string" then
 		return
 	end
 	local profile = DataServiceModule.getProfile(player)
