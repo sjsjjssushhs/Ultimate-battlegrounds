@@ -1,4 +1,21 @@
-# NEIGHBOURS — Install Guide (manual copy-paste)
+# NEIGHBOURS — Install Guide
+
+## Option A — One command (recommended)
+
+1. Open `OneCommandInstall.lua` in this folder, **copy the entire file**.
+2. In Roblox Studio, open the **Command Bar** (View > Command Bar if hidden).
+3. Paste the whole file into the command bar and press **Enter**.
+
+It creates every folder, script and module with the correct names and source, and prints
+`[Neighbours] Installer done: ...` when finished. It is safe to re-run: it only overwrites
+the scripts it installs, never your map. (Command bar has write permission for script
+sources; normal game scripts do not, which is why this must be the command bar.)
+
+Then continue at **Step 4 — Enable saving** below.
+
+---
+
+# Manual copy-paste install (Option B)
 
 This source adds a complete Da Hood-style urban sandbox on top of your **existing** map:
 nothing here deletes or replaces your work. Every built location lives in one
@@ -77,7 +94,6 @@ modules find each other).
 Press Play. You should see in Output:
 `[Neighbours] Loaded service: ...` ×14, then `[Neighbours] All services started.`
 and `[Neighbours] Client ready.`
-
 A "Downtown" block of buildings (gun shop, clothing store, barber, bank, corner shop,
 dealership, job hub, safe zones, ATMs, houses, garage) is built near `(60, 0, 40)`.
 Everything is inside **Workspace > NeighboursLocations** — drag that whole folder anywhere

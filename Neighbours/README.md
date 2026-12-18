@@ -3,7 +3,9 @@
 Complete Da Hood-style systems for the existing NEIGHBOURS Roblox map, delivered as
 copy-paste-ready Luau source (29 scripts) plus an optional Rojo-style layout.
 
-**Start here: [INSTALL.md](INSTALL.md)** — exact Studio placement for every script.
+**Start here: [INSTALL.md](INSTALL.md)** — Option A is a single paste into the Studio
+Command Bar (`OneCommandInstall.lua`) that installs all 29 scripts with correct names in
+one go; Option B is the manual per-script guide.
 
 ## What's included
 
